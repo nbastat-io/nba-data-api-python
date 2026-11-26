@@ -40,4 +40,5 @@ The library is MIT-licensed (`LICENSE`, copyright NBA Stat). Use of the API itse
 
 - `.github/workflows/ci.yml` runs ruff and pytest on Python 3.9–3.14, then builds the sdist and wheel and runs `twine check`. It is pinned to `ubuntu-24.04` because `ubuntu-latest` (26.04) has no Python 3.9.
 - `.github/workflows/publish.yml` runs when a GitHub release is published. It reruns CI, checks the release tag equals `v` + `src/nbastat/_version.py`, and uploads to PyPI with trusted publishing (no token in GitHub; job environment `pypi`).
-- To release: bump `_version.py`, commit and push, then create a GitHub release with tag `vX.Y.Z` on `main`.
+- To release: bump `_version.py`; update the README "Compatibility" table (one row per `major.minor.x` series, with the spec version from `API_SPEC_VERSION`) and add a `CHANGELOG.md` entry that names `OpenAPI spec X.Y.Z` and the release date; commit and push; then create a GitHub release with tag `vX.Y.Z` on `main`. `tests/test_versions.py` fails if the table row or changelog entry is missing or names a different spec version.
+- `API_SPEC_VERSION` is generated into `models.py` from the spec's `info.version`; never set it by hand.

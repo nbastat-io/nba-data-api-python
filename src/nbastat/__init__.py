@@ -14,11 +14,13 @@ from .errors import (
     ServerError,
 )
 from .models import *  # noqa: F401,F403
+from .models import API_SPEC_VERSION
 from .models import __all__ as _models
 from .pagination import Page
 
 __all__ = [
     "__version__",
+    "API_SPEC_VERSION",
     "DEFAULT_BASE_URL",
     "NBAStat",
     "Page",

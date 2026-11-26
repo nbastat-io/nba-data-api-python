@@ -128,6 +128,24 @@ print(client.rate_limit.remaining, "requests left, resets in", client.rate_limit
 
 Use of the API is subject to the [NBA Stat Terms and Conditions](https://nbastat.io/terms).
 
+## Compatibility
+
+Each release is generated from one version of the API's OpenAPI spec. In code, `nbastat.API_SPEC_VERSION` gives
+that spec version and `nbastat.__version__` the package version. Both are also sent in the `User-Agent` header.
+
+| nbastat | OpenAPI spec | API base | Notes |
+|---|---|---|---|
+| 0.1.x | 1.2.0 | `/api/v1` | First release: all 17 v1 endpoints |
+
+Versioning rules:
+
+- New endpoints or fields in the spec (a minor spec version, e.g. 1.2 → 1.3) ship in a new minor package version.
+- Older packages keep working against newer minor spec versions. Fields they do not know are ignored, and still
+  available on `.raw`.
+- A breaking API change gets a new base path (`/api/v2`) and a new major package version.
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
+
 ## Development
 
 ```bash

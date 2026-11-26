@@ -25,6 +25,7 @@ classifiers = [
 Homepage = "https://nbastat.io/developers/api"
 Documentation = "https://nbastat.io/developers/api"
 Source = "https://github.com/nbastat-io/nba-data-api-python"
+Changelog = "https://github.com/nbastat-io/nba-data-api-python/blob/main/CHANGELOG.md"
 "API terms" = "https://nbastat.io/terms"
 
 [project.optional-dependencies]
@@ -37,7 +38,7 @@ path = "src/nbastat/_version.py"
 packages = ["src/nbastat"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "spec", "scripts", "README.md", "LICENSE"]
+include = ["src", "tests", "spec", "scripts", "README.md", "CHANGELOG.md", "LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

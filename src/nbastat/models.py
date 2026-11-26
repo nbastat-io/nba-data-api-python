@@ -12,6 +12,9 @@ from ._model import Model
 
 __all__ = ["BoxscorePlayer", "DraftKingsSalary", "DraftKingsSlate", "DraftKingsSlateSalaries", "Game", "GameBoxscore", "GameInjuries", "GameLineup", "Injury", "LineupPlayer", "Pagination", "Player", "PlayerGameLogEntry", "PlayerMovement", "Team", "TeamGameLogEntry"]
 
+#: The OpenAPI spec version (info.version) these models were generated from.
+API_SPEC_VERSION = "1.2.0"
+
 
 @dataclass(frozen=True)
 class Pagination(Model):

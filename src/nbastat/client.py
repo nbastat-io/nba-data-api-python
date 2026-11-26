@@ -13,6 +13,7 @@ from ._model import Model
 from ._version import __version__
 from .errors import APIConnectionError, MissingTokenError, RateLimitError, error_for_status
 from .models import (
+    API_SPEC_VERSION,
     DraftKingsSlate,
     DraftKingsSlateSalaries,
     Game,
@@ -100,7 +101,7 @@ class NBAStat:
         self._headers = {
             "Authorization": f"Bearer {token}",
             "Accept": "application/json",
-            "User-Agent": f"nbastat-python/{__version__}",
+            "User-Agent": f"nbastat-python/{__version__} (api-spec {API_SPEC_VERSION})",
         }
 
         self.teams = Teams(self)

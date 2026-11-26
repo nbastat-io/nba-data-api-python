@@ -112,6 +112,9 @@ from typing import Any, ClassVar, Dict, List, Optional, Tuple, Type
 from ._model import Model
 
 __all__ = {json.dumps(sorted(names))}
+
+#: The OpenAPI spec version (info.version) these models were generated from.
+API_SPEC_VERSION = "{spec["info"]["version"]}"
 '''
     return header + "\n\n" + "\n\n\n".join(classes) + "\n"
 
