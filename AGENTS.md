@@ -35,3 +35,9 @@ The system Python is 3.9; the package supports 3.9+, so keep `from __future__ im
 - Bump `src/nbastat/_version.py` for a release.
 
 The library is MIT-licensed (`LICENSE`, copyright NBA Stat). Use of the API itself is governed by https://nbastat.io/terms.
+
+## CI and releases
+
+- `.github/workflows/ci.yml` runs ruff and pytest on Python 3.9–3.14, then builds the sdist and wheel and runs `twine check`. It is pinned to `ubuntu-24.04` because `ubuntu-latest` (26.04) has no Python 3.9.
+- `.github/workflows/publish.yml` runs when a GitHub release is published. It reruns CI, checks the release tag equals `v` + `src/nbastat/_version.py`, and uploads to PyPI with trusted publishing (no token in GitHub; job environment `pypi`).
+- To release: bump `_version.py`, commit and push, then create a GitHub release with tag `vX.Y.Z` on `main`.
