@@ -1,0 +1,37 @@
+# Agent notes
+
+This repo is `nbastat`, the Python client library for the NBA Stat public REST API (`https://nbastat.io/api/v1`). The API itself is served by the PHP site in `/Users/lhe/Documents/projects/nbastat-site` (`api/v1/index.php`, spec `openapi.json`). The data behind it is collected by the admin app in `/Users/lhe/Documents/projects/nbastatsv2`.
+
+Do not commit unless asked. Never commit API tokens.
+
+## GitHub account: push as nbastat-io
+
+This repo belongs to the `nbastat-io` GitHub account. This machine has two SSH keys, mapped in `~/.ssh/config`:
+
+| Host in the remote URL | Key | GitHub account |
+|---|---|---|
+| `github.com` | `~/.ssh/id_ed25519` | `goal1860` (personal; no write access here) |
+| `github-nbastat` | `~/.ssh/id_ed25519_nbastat` | `nbastat-io` |
+
+The remote must stay `git@github-nbastat:nbastat-io/nba-data-api-python.git`. With `git@github.com:...` the push fails with `Permission to nbastat-io/nba-data-api-python.git denied to goal1860`; fix it with `git remote set-url origin git@github-nbastat:nbastat-io/nba-data-api-python.git`. `ssh -T git@github-nbastat` should answer `Hi nbastat-io!`. The same applies to any other repo under `nbastat-io/`.
+
+The key only controls who can push. Commit author comes from git's `user.name`/`user.email`; the global identity is the personal one. The `gh` CLI is not installed; GitHub website actions go through the Chrome profile signed in as `nbastat-io`.
+
+## Develop
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
+.venv/bin/pytest -q
+.venv/bin/ruff check .
+```
+
+The system Python is 3.9; the package supports 3.9+, so keep `from __future__ import annotations` and `typing.Optional`/`List` (no `X | None` at runtime, no `slots=True` dataclasses).
+
+## Keeping up with the API
+
+- `spec/openapi.json` is a copy of `nbastat-site/openapi.json`. When the API changes, copy it again and run `python scripts/generate_models.py`.
+- `src/nbastat/models.py` is generated. Do not edit it by hand.
+- `tests/test_spec.py` fails when the models are stale, when a spec operation has no client method (add it to `client.py` and to `OPERATIONS` in the test), or when a method sends a query parameter the spec does not list. The API rejects unknown query keys, so this check matters.
+- Bump `src/nbastat/_version.py` for a release.
+
+The library is MIT-licensed (`LICENSE`, copyright NBA Stat). Use of the API itself is governed by https://nbastat.io/terms.
