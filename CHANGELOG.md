@@ -3,6 +3,15 @@
 Each release names the OpenAPI spec version it was generated from. The compatibility table is in the
 [README](README.md#compatibility).
 
+## [0.1.1] - 2026-11-26
+
+OpenAPI spec 1.2.0, API base `/api/v1`. No code changes.
+
+### Fixed
+
+- Package metadata declares the license as the SPDX expression `MIT`, so PyPI shows "MIT" instead of the
+  full license text.
+
 ## [0.1.0] - 2026-11-26
 
 OpenAPI spec 1.2.0, API base `/api/v1`.
