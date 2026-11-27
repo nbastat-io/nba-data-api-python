@@ -4,6 +4,10 @@ Python client for the [NBA Stat REST API](https://nbastat.io/developers/api): te
 game logs, player movements, schedules and scores, box scores, injuries, projected or confirmed
 lineups, and DraftKings slates and salaries.
 
+[:fontawesome-brands-github: Source code on GitHub](https://github.com/nbastat-io/nba-data-api-python){ .md-button .md-button--primary }
+[:fontawesome-brands-python: Package on PyPI](https://pypi.org/project/nbastat/){ .md-button }
+[Report an issue](https://github.com/nbastat-io/nba-data-api-python/issues){ .md-button }
+
 ```bash
 pip install nbastat
 ```

@@ -11,6 +11,7 @@ pip install nbastat
 Requires Python 3.9+. The only dependency is `httpx`.
 
 **Documentation:** https://nbastat-io.github.io/nba-data-api-python/ (guide and full API reference)
+**Source code:** https://github.com/nbastat-io/nba-data-api-python
 
 ## Get a token
 
