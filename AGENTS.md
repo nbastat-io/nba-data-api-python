@@ -15,7 +15,7 @@ This repo belongs to the `nbastat-io` GitHub account. This machine has two SSH k
 
 The remote must stay `git@github-nbastat:nbastat-io/nba-data-api-python.git`. With `git@github.com:...` the push fails with `Permission to nbastat-io/nba-data-api-python.git denied to goal1860`; fix it with `git remote set-url origin git@github-nbastat:nbastat-io/nba-data-api-python.git`. `ssh -T git@github-nbastat` should answer `Hi nbastat-io!`. The same applies to any other repo under `nbastat-io/`.
 
-The key only controls who can push. Commit author comes from git's `user.name`/`user.email`; the global identity is the personal one. The `gh` CLI is not installed; GitHub website actions go through the Chrome profile signed in as `nbastat-io`.
+The key only controls who can push. The commit author comes from git's `user.name`/`user.email`, and this machine has no global git identity, so without a repo setting git falls back to the macOS account name and a `@Liangs-MacBook-Pro.local` address, which shows a personal name on GitHub. This repo sets its own identity in `.git/config`: `nbastat-io <admin@nbastat.io>`. Check it with `git config user.email` before committing; in a fresh clone set it with `git config user.name nbastat-io && git config user.email admin@nbastat.io`. `nbastat-io` must be the only author: do not add `Co-Authored-By` lines (no AI co-author) to commits here. History was rewritten on 2026-11-26 to fix earlier commits. The `gh` CLI is not installed; GitHub website actions go through the Chrome profile signed in as `nbastat-io`.
 
 ## Develop
 
