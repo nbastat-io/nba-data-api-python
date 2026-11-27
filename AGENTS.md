@@ -36,6 +36,17 @@ The system Python is 3.9; the package supports 3.9+, so keep `from __future__ im
 
 The library is MIT-licensed (`LICENSE`, copyright NBA Stat). Use of the API itself is governed by https://nbastat.io/terms.
 
+## Docs
+
+The documentation site (MkDocs Material + mkdocstrings) is built from `docs/` and the docstrings, and published to GitHub Pages at https://nbastat-io.github.io/nba-data-api-python/ by `.github/workflows/docs.yml` on every push to `main`. Pull requests only build it.
+
+- Build locally: `.venv/bin/pip install -e '.[docs]'` then `NO_MKDOCS_2_WARNING=1 .venv/bin/mkdocs build --strict` (or `mkdocs serve`). `--strict` fails on broken links and cross-references; keep it passing.
+- Docstrings are Google style (`Args:`, `Returns:`, `Raises:`, `Example:`). Every public method needs one.
+- Model and field descriptions live in `scripts/field_docs.py` (a description in the OpenAPI spec wins). The generator refuses to write `models.py` if a model or field has no description, so a new API field must be described there before regenerating.
+- `docs/guide/versions.md` pulls the compatibility table from README.md between the `--8<-- [start:compat]` / `[end:compat]` markers; `docs/changelog.md` includes CHANGELOG.md. Keep links in those two files absolute or README-relative-safe.
+- MkDocs 2.0 breaks the plugin system, so the `docs` extra pins `mkdocs<2`.
+- The nbastat.io API page links to this site from its "Client libraries" section; it does not repeat Python usage.
+
 ## CI and releases
 
 - `.github/workflows/ci.yml` runs ruff and pytest on Python 3.9–3.14, then builds the sdist and wheel and runs `twine check`. It is pinned to `ubuntu-24.04` because `ubuntu-latest` (26.04) has no Python 3.9.

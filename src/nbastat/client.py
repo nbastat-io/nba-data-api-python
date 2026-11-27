@@ -40,11 +40,14 @@ M = TypeVar("M", bound=Model)
 
 @dataclass(frozen=True)
 class RateLimit:
-    """Rate-limit headers from the most recent response."""
+    """The `RateLimit-*` headers of the most recent response. Read it from `client.rate_limit`."""
 
     limit: Optional[int]
+    """Requests allowed in the rolling window."""
     remaining: Optional[int]
+    """Requests left in the current window."""
     reset_seconds: Optional[int]
+    """Seconds until the window resets."""
 
 
 def _int_header(headers: httpx.Headers, name: str) -> Optional[int]:
@@ -63,17 +66,47 @@ def _query_value(value: Any) -> Any:
 class NBAStat:
     """Client for the NBA Stat REST API.
 
-    >>> from nbastat import NBAStat
-    >>> client = NBAStat()  # reads NBASTAT_API_TOKEN
-    >>> lakers = next(t for t in client.teams.list() if t.alias == "LAL")
-    >>> for game in client.games.list(team_id=lakers.id, season="2026-27").iter_all():
-    ...     print(game.game_date, game.away_team_alias, "@", game.home_team_alias)
+    Endpoints are grouped by resource: `teams`, `players`, `player_movements`, `injuries`,
+    `games` and `draftkings`. Use the client as a context manager, or call `close()`, to
+    release its connections.
 
-    Every request uses the token's hourly quota, so `iter_all()` over a large list
-    costs one request per page. Pass `per_page=100` to use fewer.
-
+    Every request counts against the token's hourly limit, including each page that
+    `Page.iter_all()` fetches, so pass `per_page=100` when walking a long list.
     Requests that fail with a connection error, a 5xx, or a 429 whose wait is at most
     `max_retry_wait` seconds are retried up to `max_retries` times.
+
+    Args:
+        token: API token from your NBA Stat profile. Defaults to the `NBASTAT_API_TOKEN`
+            environment variable.
+        base_url: API base URL. Defaults to `NBASTAT_BASE_URL`, then `https://nbastat.io/api/v1`.
+        timeout: Seconds to wait for each response.
+        max_retries: Retries after a connection error, 5xx, or short 429. `0` turns retries off.
+        max_retry_wait: Longest `Retry-After`, in seconds, the client waits out on a 429
+            before raising `RateLimitError` instead.
+        http_client: An `httpx.Client` to send requests with, e.g. for proxies or tests.
+            The client does not close one you pass in.
+
+    Raises:
+        MissingTokenError: No token was passed and `NBASTAT_API_TOKEN` is not set.
+
+    Attributes:
+        teams (Teams): Teams and team game logs.
+        players (Players): Players and player game logs.
+        player_movements (PlayerMovements): Signings, trades, waivers and other transactions.
+        injuries (Injuries): Injury report entries.
+        games (Games): Schedule, scores, box scores, lineups and game injuries.
+        draftkings (DraftKings): DraftKings slates and salaries.
+        rate_limit (RateLimit | None): Rate-limit headers from the most recent response.
+
+    Example:
+        ```python
+        from nbastat import NBAStat
+
+        with NBAStat() as client:
+            lakers = next(t for t in client.teams.list() if t.alias == "LAL")
+            for game in client.games.list(team_id=lakers.id, season="2026-27", per_page=100):
+                print(game.game_date, game.away_team_alias, "@", game.home_team_alias)
+        ```
     """
 
     def __init__(
@@ -114,6 +147,7 @@ class NBAStat:
     # -- lifecycle ---------------------------------------------------------
 
     def close(self) -> None:
+        """Close the HTTP connections, unless you passed your own `http_client`."""
         if self._owns_http:
             self._http.close()
 
@@ -126,10 +160,22 @@ class NBAStat:
     # -- requests ----------------------------------------------------------
 
     def request(self, path: str, params: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
-        """GET `path` (relative to the base URL) and return the decoded JSON body.
+        """Send a GET request to any API path and return the decoded JSON body.
 
-        Parameters whose value is None are left out; the API rejects unknown or
-        empty query keys.
+        Use this for an endpoint this version of the library does not wrap yet. The resource
+        methods are built on it.
+
+        Args:
+            path: Path relative to the base URL, e.g. `"games/501"`.
+            params: Query parameters. Parameters set to `None` are left out, because the API
+                rejects unknown or empty query keys. Dates are sent as `YYYY-MM-DD`.
+
+        Returns:
+            The JSON body: `{"data": ..., "request_id": ...}`, plus `"meta"` on paginated lists.
+
+        Raises:
+            APIStatusError: The API answered with an error (a subclass per status).
+            APIConnectionError: No response after all retries.
         """
         query = {k: _query_value(v) for k, v in (params or {}).items() if v is not None}
         url = f"{self.base_url}/{path.lstrip('/')}"
@@ -228,11 +274,35 @@ class _Resource:
 
 
 class Teams(_Resource):
+    """Teams and team game logs. Available as `client.teams`."""
+
     def list(self) -> List[Team]:
-        """Every NBA team, ordered by full name. Not paginated."""
+        """List every NBA team, ordered by full name.
+
+        This endpoint is not paginated: it returns all 30 teams in one request.
+
+        Returns:
+            All teams.
+
+        Example:
+            ```python
+            lakers = next(team for team in client.teams.list() if team.alias == "LAL")
+            ```
+        """
         return self._client._get_list(Team, "teams")
 
     def get(self, team_id: int) -> Team:
+        """Get one team.
+
+        Args:
+            team_id: NBA Stat internal team ID.
+
+        Returns:
+            The team.
+
+        Raises:
+            NotFoundError: No team has this ID.
+        """
         return self._client._get_one(Team, f"teams/{int(team_id)}")
 
     def game_log(
@@ -246,7 +316,24 @@ class Teams(_Resource):
         page: Optional[int] = None,
         per_page: Optional[int] = None,
     ) -> Page[TeamGameLogEntry]:
-        """The team's games with its own box-score totals. Newest first by default."""
+        """List a team's completed games with its box-score totals.
+
+        Args:
+            team_id: NBA Stat internal team ID.
+            season: Only this season, e.g. `"2026-27"`.
+            date_from: Only games on or after this date (`"YYYY-MM-DD"` or a `date`).
+            date_to: Only games on or before this date. Cannot be earlier than `date_from`.
+            order: `"desc"` (default, newest first) or `"asc"`.
+            page: Page to return, starting at 1.
+            per_page: Records per page, 1 to 100 (default 25).
+
+        Returns:
+            One page of game-log entries. Use `iter_all()` to walk every page.
+
+        Raises:
+            NotFoundError: No team has this ID.
+            InvalidRequestError: A parameter was rejected.
+        """
         return self._client._get_page(TeamGameLogEntry, f"teams/{int(team_id)}/game-log", {
             "season": season, "date_from": date_from, "date_to": date_to,
             "order": order, "page": page, "per_page": per_page,
@@ -254,6 +341,8 @@ class Teams(_Resource):
 
 
 class Players(_Resource):
+    """Players and player game logs. Available as `client.players`."""
+
     def list(
         self,
         *,
@@ -262,12 +351,41 @@ class Players(_Resource):
         page: Optional[int] = None,
         per_page: Optional[int] = None,
     ) -> Page[Player]:
-        """Players, optionally filtered by part of a name (`q`) or by team."""
+        """List players, optionally searching by name or filtering by team.
+
+        Args:
+            q: Part of a player's name, display name, first name, or last name (up to 100 characters).
+            team_id: Only players currently on this team (NBA Stat internal team ID).
+            page: Page to return, starting at 1.
+            per_page: Records per page, 1 to 100 (default 25).
+
+        Returns:
+            One page of players.
+
+        Raises:
+            InvalidRequestError: A parameter was rejected.
+
+        Example:
+            ```python
+            player = client.players.list(q="LeBron")[0]
+            ```
+        """
         return self._client._get_page(Player, "players", {
             "q": q, "team_id": team_id, "page": page, "per_page": per_page,
         })
 
     def get(self, player_id: int) -> Player:
+        """Get one player.
+
+        Args:
+            player_id: NBA Stat internal player ID.
+
+        Returns:
+            The player.
+
+        Raises:
+            NotFoundError: No player has this ID.
+        """
         return self._client._get_one(Player, f"players/{int(player_id)}")
 
     def game_log(
@@ -281,7 +399,24 @@ class Players(_Resource):
         page: Optional[int] = None,
         per_page: Optional[int] = None,
     ) -> Page[PlayerGameLogEntry]:
-        """The player's box-score line for each game. Newest first by default."""
+        """List a player's box-score line for each game, with the game's result.
+
+        Args:
+            player_id: NBA Stat internal player ID.
+            season: Only this season, e.g. `"2026-27"`.
+            date_from: Only games on or after this date (`"YYYY-MM-DD"` or a `date`).
+            date_to: Only games on or before this date. Cannot be earlier than `date_from`.
+            order: `"desc"` (default, newest first) or `"asc"`.
+            page: Page to return, starting at 1.
+            per_page: Records per page, 1 to 100 (default 25).
+
+        Returns:
+            One page of game-log entries.
+
+        Raises:
+            NotFoundError: No player has this ID.
+            InvalidRequestError: A parameter was rejected.
+        """
         return self._client._get_page(PlayerGameLogEntry, f"players/{int(player_id)}/game-log", {
             "season": season, "date_from": date_from, "date_to": date_to,
             "order": order, "page": page, "per_page": per_page,
@@ -289,6 +424,8 @@ class Players(_Resource):
 
 
 class PlayerMovements(_Resource):
+    """Signings, trades, waivers and other transactions. Available as `client.player_movements`."""
+
     def list(
         self,
         *,
@@ -301,7 +438,24 @@ class PlayerMovements(_Resource):
         page: Optional[int] = None,
         per_page: Optional[int] = None,
     ) -> Page[PlayerMovement]:
-        """Trades, signings, waivers and other transactions. Newest first by default."""
+        """List transactions.
+
+        Args:
+            player_id: Only transactions for this player.
+            team_id: Only transactions involving this team.
+            transaction_type: Exact type, e.g. `"Signing"`, `"Trade"`, `"Waive"`.
+            date_from: Only transactions on or after this date (`"YYYY-MM-DD"` or a `date`).
+            date_to: Only transactions on or before this date.
+            order: `"desc"` (default, newest first) or `"asc"`.
+            page: Page to return, starting at 1.
+            per_page: Records per page, 1 to 100 (default 25).
+
+        Returns:
+            One page of transactions.
+
+        Raises:
+            InvalidRequestError: A parameter was rejected.
+        """
         return self._client._get_page(PlayerMovement, "player-movements", {
             "player_id": player_id, "team_id": team_id, "transaction_type": transaction_type,
             "date_from": date_from, "date_to": date_to, "order": order,
@@ -309,10 +463,23 @@ class PlayerMovements(_Resource):
         })
 
     def get(self, movement_id: int) -> PlayerMovement:
+        """Get one transaction.
+
+        Args:
+            movement_id: NBA Stat internal transaction ID.
+
+        Returns:
+            The transaction.
+
+        Raises:
+            NotFoundError: No transaction has this ID.
+        """
         return self._client._get_one(PlayerMovement, f"player-movements/{int(movement_id)}")
 
 
 class Injuries(_Resource):
+    """Injury report entries. Available as `client.injuries`."""
+
     def list(
         self,
         *,
@@ -323,10 +490,23 @@ class Injuries(_Resource):
         page: Optional[int] = None,
         per_page: Optional[int] = None,
     ) -> Page[Injury]:
-        """Injury report entries.
+        """List injury report entries, ordered by tip-off time.
 
-        `availability` is one of Available, Probable, Questionable, Doubtful, Out,
-        Unknown. `scope` is "upcoming" (default, future games) or "all".
+        Args:
+            team_id: Only this team's players.
+            player_id: Only this player.
+            availability: Only this estimate: `"Available"`, `"Probable"`, `"Questionable"`,
+                `"Doubtful"`, `"Out"`, or `"Unknown"`.
+            scope: `"upcoming"` (default) for games that have not started, or `"all"` to include
+                past games.
+            page: Page to return, starting at 1.
+            per_page: Records per page, 1 to 100 (default 25).
+
+        Returns:
+            One page of injury entries.
+
+        Raises:
+            InvalidRequestError: A parameter was rejected.
         """
         return self._client._get_page(Injury, "injuries", {
             "team_id": team_id, "player_id": player_id, "availability": availability,
@@ -335,6 +515,8 @@ class Injuries(_Resource):
 
 
 class Games(_Resource):
+    """Schedule, scores, box scores, lineups and game injuries. Available as `client.games`."""
+
     def list(
         self,
         *,
@@ -347,9 +529,29 @@ class Games(_Resource):
         page: Optional[int] = None,
         per_page: Optional[int] = None,
     ) -> Page[Game]:
-        """Schedule and scores. Oldest first by default.
+        """List games with their scores.
 
-        `status` is one of Final, In Progress, Not Started, Scheduled, Postponed.
+        Args:
+            date_from: Only games on or after this date (`"YYYY-MM-DD"` or a `date`).
+            date_to: Only games on or before this date.
+            team_id: Only games this team plays, home or away.
+            status: Only games with this status: `"Final"`, `"In Progress"`, `"Not Started"`,
+                `"Scheduled"`, or `"Postponed"`.
+            season: Only this season, e.g. `"2026-27"`.
+            order: `"asc"` (default, earliest first) or `"desc"`.
+            page: Page to return, starting at 1.
+            per_page: Records per page, 1 to 100 (default 25).
+
+        Returns:
+            One page of games.
+
+        Raises:
+            InvalidRequestError: A parameter was rejected.
+
+        Example:
+            ```python
+            tonight = client.games.list(date_from="2026-11-26", date_to="2026-11-26")
+            ```
         """
         return self._client._get_page(Game, "games", {
             "date_from": date_from, "date_to": date_to, "team_id": team_id,
@@ -358,20 +560,65 @@ class Games(_Resource):
         })
 
     def get(self, game_id: int) -> Game:
+        """Get one game.
+
+        Args:
+            game_id: NBA Stat internal game ID.
+
+        Returns:
+            The game.
+
+        Raises:
+            NotFoundError: No game has this ID.
+        """
         return self._client._get_one(Game, f"games/{int(game_id)}")
 
     def boxscore(self, game_id: int) -> GameBoxscore:
+        """Get a game's box score.
+
+        Args:
+            game_id: NBA Stat internal game ID.
+
+        Returns:
+            The game and every player's line, starters first. `players` is empty before tip-off.
+
+        Raises:
+            NotFoundError: No game has this ID.
+        """
         return self._client._get_one(GameBoxscore, f"games/{int(game_id)}/boxscore")
 
     def lineup(self, game_id: int) -> GameLineup:
-        """Projected or confirmed starting fives."""
+        """Get a game's projected or confirmed starting fives.
+
+        Args:
+            game_id: NBA Stat internal game ID.
+
+        Returns:
+            The game and its starters. Each player's `type` says whether it is projected or confirmed.
+
+        Raises:
+            NotFoundError: No game has this ID.
+        """
         return self._client._get_one(GameLineup, f"games/{int(game_id)}/lineup")
 
     def injuries(self, game_id: int) -> GameInjuries:
+        """Get the injury report entries for one game.
+
+        Args:
+            game_id: NBA Stat internal game ID.
+
+        Returns:
+            The game and its injury entries.
+
+        Raises:
+            NotFoundError: No game has this ID.
+        """
         return self._client._get_one(GameInjuries, f"games/{int(game_id)}/injuries")
 
 
 class DraftKings(_Resource):
+    """DraftKings NBA Classic slates and salaries. Available as `client.draftkings`."""
+
     def slates(
         self,
         *,
@@ -381,17 +628,53 @@ class DraftKings(_Resource):
         page: Optional[int] = None,
         per_page: Optional[int] = None,
     ) -> Page[DraftKingsSlate]:
-        """DraftKings NBA Classic slates. Oldest first by default."""
+        """List DraftKings NBA Classic slates.
+
+        Args:
+            date_from: Only slates on or after this date (`"YYYY-MM-DD"` or a `date`).
+            date_to: Only slates on or before this date.
+            order: `"asc"` (default, earliest first) or `"desc"`.
+            page: Page to return, starting at 1.
+            per_page: Records per page, 1 to 100 (default 25).
+
+        Returns:
+            One page of slates.
+
+        Raises:
+            InvalidRequestError: A parameter was rejected.
+        """
         return self._client._get_page(DraftKingsSlate, "draftkings/slates", {
             "date_from": date_from, "date_to": date_to, "order": order,
             "page": page, "per_page": per_page,
         })
 
     def slate(self, draftgroup_id: int) -> DraftKingsSlate:
-        """`draftgroup_id` is DraftKings' own slate ID, not an NBA Stat ID."""
+        """Get one slate.
+
+        Args:
+            draftgroup_id: DraftKings' own slate ID (`draftGroupId`), not an NBA Stat ID.
+
+        Returns:
+            The slate.
+
+        Raises:
+            NotFoundError: No slate has this ID.
+        """
         return self._client._get_one(DraftKingsSlate, f"draftkings/slates/{int(draftgroup_id)}")
 
     def salaries(self, draftgroup_id: int) -> DraftKingsSlateSalaries:
+        """Get every player's salary on a slate.
+
+        Args:
+            draftgroup_id: DraftKings' own slate ID (`draftGroupId`), not an NBA Stat ID.
+
+        Returns:
+            The slate and its salaries, highest first. `player_id` is set when the DraftKings
+            player has been matched to an NBA Stat player.
+
+        Raises:
+            NotFoundError: No slate has this ID.
+        """
         return self._client._get_one(
             DraftKingsSlateSalaries, f"draftkings/slates/{int(draftgroup_id)}/salaries"
         )

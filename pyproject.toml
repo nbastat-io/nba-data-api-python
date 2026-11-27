@@ -23,13 +23,14 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://nbastat.io/developers/api"
-Documentation = "https://nbastat.io/developers/api"
+Documentation = "https://nbastat-io.github.io/nba-data-api-python/"
 Source = "https://github.com/nbastat-io/nba-data-api-python"
 Changelog = "https://github.com/nbastat-io/nba-data-api-python/blob/main/CHANGELOG.md"
 "API terms" = "https://nbastat.io/terms"
 
 [project.optional-dependencies]
 dev = ["pytest>=7", "ruff>=0.4"]
+docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5,<10", "mkdocstrings[python]>=0.26"]
 
 [tool.hatch.version]
 path = "src/nbastat/_version.py"
@@ -38,7 +39,7 @@ path = "src/nbastat/_version.py"
 packages = ["src/nbastat"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "spec", "scripts", "README.md", "CHANGELOG.md", "LICENSE"]
+include = ["src", "tests", "spec", "scripts", "docs", "mkdocs.yml", "README.md", "CHANGELOG.md", "LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

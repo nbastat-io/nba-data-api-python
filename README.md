@@ -10,6 +10,8 @@ pip install nbastat
 
 Requires Python 3.9+. The only dependency is `httpx`.
 
+**Documentation:** https://nbastat-io.github.io/nba-data-api-python/ (guide and full API reference)
+
 ## Get a token
 
 Create an API token in your [NBA Stat profile](https://nbastat.io/profile), then either pass it
@@ -133,6 +135,7 @@ Use of the API is subject to the [NBA Stat Terms and Conditions](https://nbastat
 Each release is generated from one version of the API's OpenAPI spec. In code, `nbastat.API_SPEC_VERSION` gives
 that spec version and `nbastat.__version__` the package version. Both are also sent in the `User-Agent` header.
 
+<!-- --8<-- [start:compat] -->
 | nbastat | OpenAPI spec | API base | Notes |
 |---|---|---|---|
 | 0.1.x | 1.2.0 | `/api/v1` | First release: all 17 v1 endpoints |
@@ -143,6 +146,8 @@ Versioning rules:
 - Older packages keep working against newer minor spec versions. Fields they do not know are ignored, and still
   available on `.raw`.
 - A breaking API change gets a new base path (`/api/v2`) and a new major package version.
+
+<!-- --8<-- [end:compat] -->
 
 See [CHANGELOG.md](CHANGELOG.md) for what changed in each release.
 

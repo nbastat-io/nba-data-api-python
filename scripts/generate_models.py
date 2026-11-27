@@ -1,4 +1,4 @@
-"""Generate src/nbastat/models.py from spec/openapi.json.
+"""Generate src/nbastat/models.py from spec/openapi.json and scripts/field_docs.py.
 
 Run after updating the vendored spec:
 
@@ -12,6 +12,8 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+
+import field_docs  # scripts/field_docs.py
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC = ROOT / "spec" / "openapi.json"
@@ -68,15 +70,37 @@ def annotation(prop: dict) -> tuple[str, str | None, bool]:
     return base, None, False
 
 
-def render_class(name: str, props: dict, doc: str | None) -> str:
-    lines = ["@dataclass(frozen=True)", f"class {name}(Model):"]
-    if doc:
-        lines.append(f'    """{doc.strip()}"""')
-        lines.append("")
-    nested = []
+def describe(text: str) -> str:
+    text = " ".join(text.split())
+    assert '"""' not in text and "\\" not in text, text
+    return text
+
+
+def render_class(name: str, props: dict, schema_doc: str | None) -> str:
+    doc = schema_doc or field_docs.CLASSES.get(name)
+    if not doc:
+        raise SystemExit(f"No description for model {name}: add it to scripts/field_docs.py CLASSES")
+    fields = []
     for field, prop in props.items():
+        text = (
+            prop.get("description")
+            or field_docs.OVERRIDES.get(f"{name}.{field}")
+            or field_docs.FIELDS.get(field)
+        )
+        if not text:
+            raise SystemExit(f"No description for {name}.{field}: add it to scripts/field_docs.py")
+        fields.append((field, prop, describe(text)))
+
+    # The class docstring lists every field (rendered as one table in the docs); each field
+    # also gets its own docstring so editors show it on hover.
+    lines = ["@dataclass(frozen=True)", f"class {name}(Model):", f'    """{describe(doc)}', "", "    Attributes:"]
+    lines += [f"        {field}: {text}" for field, _, text in fields]
+    lines += ['    """', ""]
+    nested = []
+    for field, prop, text in fields:
         hint, model, is_list = annotation(prop)
         lines.append(f"    {field}: {hint}")
+        lines.append(f'    """{text}"""')
         if model:
             nested.append((field, model, is_list))
     if nested:

@@ -1,0 +1,3 @@
+# Pagination
+
+::: nbastat.pagination.Page

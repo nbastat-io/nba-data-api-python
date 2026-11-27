@@ -18,318 +18,892 @@ API_SPEC_VERSION = "1.2.0"
 
 @dataclass(frozen=True)
 class Pagination(Model):
+    """Paging metadata returned with every paginated list.
+
+    Attributes:
+        page: Page number of this response, starting at 1.
+        per_page: Records per page (1 to 100).
+        total: Total number of records that match the request.
+        total_pages: Number of pages at the current `per_page`; at least 1.
+    """
+
     page: int
+    """Page number of this response, starting at 1."""
     per_page: int
+    """Records per page (1 to 100)."""
     total: int
+    """Total number of records that match the request."""
     total_pages: int
+    """Number of pages at the current `per_page`; at least 1."""
 
 
 @dataclass(frozen=True)
 class Team(Model):
+    """An NBA team.
+
+    Attributes:
+        id: NBA Stat internal team ID.
+        name: Short team name, e.g. `Lakers`.
+        full_name: Full team name, e.g. `Los Angeles Lakers`.
+        alias: Three-letter team abbreviation, e.g. `LAL`.
+        conference: The team's NBA conference, from the official NBA standings. Null until the standings have been retrieved.
+    """
+
     id: int
+    """NBA Stat internal team ID."""
     name: str
+    """Short team name, e.g. `Lakers`."""
     full_name: Optional[str]
+    """Full team name, e.g. `Los Angeles Lakers`."""
     alias: Optional[str]
+    """Three-letter team abbreviation, e.g. `LAL`."""
     conference: Optional[str]
+    """The team's NBA conference, from the official NBA standings. Null until the standings have been retrieved."""
 
 
 @dataclass(frozen=True)
 class Player(Model):
+    """A player, with their current team when they have one.
+
+    Attributes:
+        id: NBA Stat internal player ID.
+        name: Full name.
+        first_name: First name.
+        last_name: Last name.
+        display_name: Name as usually shown, when it differs from `name`.
+        number: Jersey number, as text.
+        position: Position, e.g. `Forward`.
+        position_abbreviation: Position abbreviation, e.g. `F`.
+        height: Height in feet and inches, e.g. `6-9`.
+        weight: Weight in pounds, as text.
+        age: Age in years.
+        date_of_birth: Date of birth, `YYYY-MM-DD`.
+        experience: NBA seasons played, as text; `R` for a rookie.
+        country: Country, e.g. `USA`.
+        team_id: NBA Stat internal ID of the player's current team; `None` for a free agent.
+        team_name: Short team name, e.g. `Lakers`.
+        team_full_name: Full team name, e.g. `Los Angeles Lakers`.
+        team_alias: Three-letter team abbreviation, e.g. `LAL`.
+    """
+
     id: int
+    """NBA Stat internal player ID."""
     name: str
+    """Full name."""
     first_name: Optional[str]
+    """First name."""
     last_name: Optional[str]
+    """Last name."""
     display_name: Optional[str]
+    """Name as usually shown, when it differs from `name`."""
     number: Optional[str]
+    """Jersey number, as text."""
     position: Optional[str]
+    """Position, e.g. `Forward`."""
     position_abbreviation: Optional[str]
+    """Position abbreviation, e.g. `F`."""
     height: Optional[str]
+    """Height in feet and inches, e.g. `6-9`."""
     weight: Optional[str]
+    """Weight in pounds, as text."""
     age: Optional[int]
+    """Age in years."""
     date_of_birth: Optional[str]
+    """Date of birth, `YYYY-MM-DD`."""
     experience: Optional[str]
+    """NBA seasons played, as text; `R` for a rookie."""
     country: Optional[str]
+    """Country, e.g. `USA`."""
     team_id: Optional[int]
+    """NBA Stat internal ID of the player's current team; `None` for a free agent."""
     team_name: Optional[str]
+    """Short team name, e.g. `Lakers`."""
     team_full_name: Optional[str]
+    """Full team name, e.g. `Los Angeles Lakers`."""
     team_alias: Optional[str]
+    """Three-letter team abbreviation, e.g. `LAL`."""
 
 
 @dataclass(frozen=True)
 class Game(Model):
+    """A scheduled, live, or finished game.
+
+    Attributes:
+        id: NBA Stat internal game ID.
+        game_date: Date of the game in US Eastern time, `YYYY-MM-DD`.
+        scheduled: Scheduled tip-off time in UTC.
+        status: `Scheduled`, `Not Started`, `In Progress`, `Final`, or `Postponed`.
+        away_team_id: NBA Stat internal ID of the away team.
+        home_team_id: NBA Stat internal ID of the home team.
+        away_score: Away team's points: the live score during the game, the final score after it.
+        home_score: Home team's points: the live score during the game, the final score after it.
+        season: Season label, e.g. `2026-27`.
+        away_team_name: Short name of the away team.
+        away_team_full_name: Full name of the away team.
+        away_team_alias: Abbreviation of the away team.
+        home_team_name: Short name of the home team.
+        home_team_full_name: Full name of the home team.
+        home_team_alias: Abbreviation of the home team.
+    """
+
     id: int
+    """NBA Stat internal game ID."""
     game_date: Optional[str]
+    """Date of the game in US Eastern time, `YYYY-MM-DD`."""
     scheduled: Optional[str]
+    """Scheduled tip-off time in UTC."""
     status: str
+    """`Scheduled`, `Not Started`, `In Progress`, `Final`, or `Postponed`."""
     away_team_id: int
+    """NBA Stat internal ID of the away team."""
     home_team_id: int
+    """NBA Stat internal ID of the home team."""
     away_score: int
+    """Away team's points: the live score during the game, the final score after it."""
     home_score: int
+    """Home team's points: the live score during the game, the final score after it."""
     season: Optional[str]
+    """Season label, e.g. `2026-27`."""
     away_team_name: Optional[str]
+    """Short name of the away team."""
     away_team_full_name: Optional[str]
+    """Full name of the away team."""
     away_team_alias: Optional[str]
+    """Abbreviation of the away team."""
     home_team_name: Optional[str]
+    """Short name of the home team."""
     home_team_full_name: Optional[str]
+    """Full name of the home team."""
     home_team_alias: Optional[str]
+    """Abbreviation of the home team."""
 
 
 @dataclass(frozen=True)
 class PlayerMovement(Model):
+    """A transaction such as a signing, trade, or waiver.
+
+    Attributes:
+        id: NBA Stat internal ID of this transaction.
+        transaction_type: Kind of transaction, e.g. `Signing`, `Trade`, `Waive`, `AwardOnWaivers`, `ContractConverted`.
+        transaction_description: The transaction as written in the source, e.g. who signed whom and on what contract.
+        transaction_date: Date of the transaction, e.g. `2026-11-23T00:00:00`.
+        player_id: NBA Stat internal player ID.
+        player_name: Player's full name.
+        player_first_name: Player's first name.
+        player_last_name: Player's last name.
+        player_display_name: Player's name as usually shown.
+        team_id: NBA Stat internal ID of the team involved, when there is one.
+        team_name: Short team name, e.g. `Lakers`.
+        team_full_name: Full team name, e.g. `Los Angeles Lakers`.
+        team_alias: Three-letter team abbreviation, e.g. `LAL`.
+        created_at: When NBA Stat first recorded this record.
+        updated_at: When NBA Stat last updated this record.
+    """
+
     id: int
+    """NBA Stat internal ID of this transaction."""
     transaction_type: str
+    """Kind of transaction, e.g. `Signing`, `Trade`, `Waive`, `AwardOnWaivers`, `ContractConverted`."""
     transaction_description: Optional[str]
+    """The transaction as written in the source, e.g. who signed whom and on what contract."""
     transaction_date: str
+    """Date of the transaction, e.g. `2026-11-23T00:00:00`."""
     player_id: int
+    """NBA Stat internal player ID."""
     player_name: str
+    """Player's full name."""
     player_first_name: Optional[str]
+    """Player's first name."""
     player_last_name: Optional[str]
+    """Player's last name."""
     player_display_name: Optional[str]
+    """Player's name as usually shown."""
     team_id: Optional[int]
+    """NBA Stat internal ID of the team involved, when there is one."""
     team_name: Optional[str]
+    """Short team name, e.g. `Lakers`."""
     team_full_name: Optional[str]
+    """Full team name, e.g. `Los Angeles Lakers`."""
     team_alias: Optional[str]
+    """Three-letter team abbreviation, e.g. `LAL`."""
     created_at: str
+    """When NBA Stat first recorded this record."""
     updated_at: str
+    """When NBA Stat last updated this record."""
 
 
 @dataclass(frozen=True)
 class BoxscorePlayer(Model):
+    """One player's line in a game's box score.
+
+    Attributes:
+        game_id: NBA Stat internal game ID.
+        player_id: NBA Stat internal player ID.
+        team_id: NBA Stat internal team ID.
+        starter: `1` if the player started, otherwise `0`.
+        played: `1` if the player got on the floor, otherwise `0`.
+        status: Player's status for the game, e.g. `ACTIVE` or `INACTIVE`.
+        not_playing_reason: Why the player did not play, e.g. `DNP - Coach's Decision`.
+        not_playing_description: Longer explanation of why the player did not play.
+        minutes: Minutes played as `MM:SS`, e.g. `26:56`.
+        points: Points.
+        assists: Assists.
+        blocks: Blocks.
+        steals: Steals.
+        turnovers: Turnovers.
+        rebounds_offensive: Offensive rebounds.
+        rebounds_defensive: Defensive rebounds.
+        rebounds_total: Total rebounds.
+        field_goals_made: Field goals made.
+        field_goals_attempted: Field goals attempted.
+        field_goals_percentage: Field-goal percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%.
+        three_pointers_made: Three-pointers made.
+        three_pointers_attempted: Three-pointers attempted.
+        three_pointers_percentage: Three-point percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%.
+        free_throws_made: Free throws made.
+        free_throws_attempted: Free throws attempted.
+        free_throws_percentage: Free-throw percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%.
+        plus_minus_points: Plus-minus: the point difference while on the floor.
+        fouls_personal: Personal fouls.
+        player_name: Player's full name.
+        player_number: Player's jersey number, as text.
+        player_position: Player's position, e.g. `Guard`.
+        team_name: Short team name, e.g. `Lakers`.
+        team_full_name: Full team name, e.g. `Los Angeles Lakers`.
+        team_alias: Three-letter team abbreviation, e.g. `LAL`.
+    """
+
     game_id: int
+    """NBA Stat internal game ID."""
     player_id: int
+    """NBA Stat internal player ID."""
     team_id: int
+    """NBA Stat internal team ID."""
     starter: int
+    """`1` if the player started, otherwise `0`."""
     played: int
+    """`1` if the player got on the floor, otherwise `0`."""
     status: Optional[str]
+    """Player's status for the game, e.g. `ACTIVE` or `INACTIVE`."""
     not_playing_reason: Optional[str]
+    """Why the player did not play, e.g. `DNP - Coach's Decision`."""
     not_playing_description: Optional[str]
+    """Longer explanation of why the player did not play."""
     minutes: Optional[str]
+    """Minutes played as `MM:SS`, e.g. `26:56`."""
     points: Optional[int]
+    """Points."""
     assists: Optional[int]
+    """Assists."""
     blocks: Optional[int]
+    """Blocks."""
     steals: Optional[int]
+    """Steals."""
     turnovers: Optional[int]
+    """Turnovers."""
     rebounds_offensive: Optional[int]
+    """Offensive rebounds."""
     rebounds_defensive: Optional[int]
+    """Defensive rebounds."""
     rebounds_total: Optional[int]
+    """Total rebounds."""
     field_goals_made: Optional[int]
+    """Field goals made."""
     field_goals_attempted: Optional[int]
+    """Field goals attempted."""
     field_goals_percentage: Optional[float]
+    """Field-goal percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%."""
     three_pointers_made: Optional[int]
+    """Three-pointers made."""
     three_pointers_attempted: Optional[int]
+    """Three-pointers attempted."""
     three_pointers_percentage: Optional[float]
+    """Three-point percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%."""
     free_throws_made: Optional[int]
+    """Free throws made."""
     free_throws_attempted: Optional[int]
+    """Free throws attempted."""
     free_throws_percentage: Optional[float]
+    """Free-throw percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%."""
     plus_minus_points: Optional[float]
+    """Plus-minus: the point difference while on the floor."""
     fouls_personal: Optional[int]
+    """Personal fouls."""
     player_name: Optional[str]
+    """Player's full name."""
     player_number: Optional[str]
+    """Player's jersey number, as text."""
     player_position: Optional[str]
+    """Player's position, e.g. `Guard`."""
     team_name: Optional[str]
+    """Short team name, e.g. `Lakers`."""
     team_full_name: Optional[str]
+    """Full team name, e.g. `Los Angeles Lakers`."""
     team_alias: Optional[str]
+    """Three-letter team abbreviation, e.g. `LAL`."""
 
 
 @dataclass(frozen=True)
 class LineupPlayer(Model):
+    """One player in a team's projected or confirmed starting five.
+
+    Attributes:
+        game_id: NBA Stat internal game ID.
+        team_id: NBA Stat internal ID of the team this starter plays for.
+        player_id: NBA Stat internal player ID.
+        type: `projected` before the team confirms its starters, `confirmed` after.
+        sort_order: Position in the starting five, 1 to 5.
+        player_name: Player's full name.
+        player_display_name: Player's name as usually shown.
+        player_number: Player's jersey number, as text.
+        player_position: Player's position, e.g. `Guard`.
+        team_name: Short team name, e.g. `Lakers`.
+        team_full_name: Full team name, e.g. `Los Angeles Lakers`.
+        team_alias: Three-letter team abbreviation, e.g. `LAL`.
+    """
+
     game_id: int
+    """NBA Stat internal game ID."""
     team_id: int
+    """NBA Stat internal ID of the team this starter plays for."""
     player_id: int
+    """NBA Stat internal player ID."""
     type: str
+    """`projected` before the team confirms its starters, `confirmed` after."""
     sort_order: int
+    """Position in the starting five, 1 to 5."""
     player_name: str
+    """Player's full name."""
     player_display_name: Optional[str]
+    """Player's name as usually shown."""
     player_number: Optional[str]
+    """Player's jersey number, as text."""
     player_position: Optional[str]
+    """Player's position, e.g. `Guard`."""
     team_name: Optional[str]
+    """Short team name, e.g. `Lakers`."""
     team_full_name: Optional[str]
+    """Full team name, e.g. `Los Angeles Lakers`."""
     team_alias: Optional[str]
+    """Three-letter team abbreviation, e.g. `LAL`."""
 
 
 @dataclass(frozen=True)
 class Injury(Model):
+    """An injury report entry for a player and an upcoming or past game.
+
+    Attributes:
+        game_id: NBA Stat internal game ID.
+        player_id: NBA Stat internal player ID.
+        team_id: NBA Stat internal team ID.
+        player_name: Player's full name.
+        player_position: Player's position, e.g. `Guard`.
+        team_name: Short team name, e.g. `Lakers`.
+        team_full_name: Full team name, e.g. `Los Angeles Lakers`.
+        team_alias: Three-letter team abbreviation, e.g. `LAL`.
+        game_date: Date of the game in US Eastern time, `YYYY-MM-DD`.
+        scheduled: Scheduled tip-off time in UTC.
+        game_status: Status of the game, e.g. `Scheduled`, `In Progress`, `Final`.
+        away_team_id: NBA Stat internal ID of the away team.
+        home_team_id: NBA Stat internal ID of the home team.
+        away_team_name: Short name of the away team.
+        away_team_alias: Abbreviation of the away team.
+        home_team_name: Short name of the home team.
+        home_team_alias: Abbreviation of the home team.
+        source: Where the report came from, e.g. `espn`.
+        source_status: Status as the source wrote it, e.g. `Day-To-Day` or `Out`.
+        fantasy_status: Short fantasy status from the source, e.g. `GTD`.
+        injury_type: Injury, e.g. `Ankle` or `Illness`.
+        injury_location: Body area, e.g. `Leg`.
+        injury_detail: Further detail on the injury, when the source gives one.
+        injury_side: `Left` or `Right`, when it applies.
+        expected_return_date: Expected return date from the source, `YYYY-MM-DD`.
+        estimated_availability: NBA Stat's estimate for this game: `Available`, `Probable`, `Questionable`, `Doubtful`, `Out`, or `Unknown`.
+        estimated_play_probability: Estimated chance the player plays in this game, from 0 to 100.
+        estimate_confidence: Confidence in the estimate: `low`, `medium`, or `high`. (Spec 1.2.0 types this field as a number, but the API returns these labels.)
+        estimate_summary: One-sentence explanation of the estimate.
+        inference_method: How the estimate was made: `rules` or `ai`.
+        report_time: When the source published the report, UTC.
+    """
+
     game_id: int
+    """NBA Stat internal game ID."""
     player_id: int
+    """NBA Stat internal player ID."""
     team_id: Optional[int]
+    """NBA Stat internal team ID."""
     player_name: str
+    """Player's full name."""
     player_position: Optional[str]
+    """Player's position, e.g. `Guard`."""
     team_name: Optional[str]
+    """Short team name, e.g. `Lakers`."""
     team_full_name: Optional[str]
+    """Full team name, e.g. `Los Angeles Lakers`."""
     team_alias: Optional[str]
+    """Three-letter team abbreviation, e.g. `LAL`."""
     game_date: Optional[str]
+    """Date of the game in US Eastern time, `YYYY-MM-DD`."""
     scheduled: Optional[str]
+    """Scheduled tip-off time in UTC."""
     game_status: str
+    """Status of the game, e.g. `Scheduled`, `In Progress`, `Final`."""
     away_team_id: int
+    """NBA Stat internal ID of the away team."""
     home_team_id: int
+    """NBA Stat internal ID of the home team."""
     away_team_name: Optional[str]
+    """Short name of the away team."""
     away_team_alias: Optional[str]
+    """Abbreviation of the away team."""
     home_team_name: Optional[str]
+    """Short name of the home team."""
     home_team_alias: Optional[str]
+    """Abbreviation of the home team."""
     source: Optional[str]
+    """Where the report came from, e.g. `espn`."""
     source_status: Optional[str]
+    """Status as the source wrote it, e.g. `Day-To-Day` or `Out`."""
     fantasy_status: Optional[str]
+    """Short fantasy status from the source, e.g. `GTD`."""
     injury_type: Optional[str]
+    """Injury, e.g. `Ankle` or `Illness`."""
     injury_location: Optional[str]
+    """Body area, e.g. `Leg`."""
     injury_detail: Optional[str]
+    """Further detail on the injury, when the source gives one."""
     injury_side: Optional[str]
+    """`Left` or `Right`, when it applies."""
     expected_return_date: Optional[str]
+    """Expected return date from the source, `YYYY-MM-DD`."""
     estimated_availability: Optional[str]
+    """NBA Stat's estimate for this game: `Available`, `Probable`, `Questionable`, `Doubtful`, `Out`, or `Unknown`."""
     estimated_play_probability: Optional[float]
+    """Estimated chance the player plays in this game, from 0 to 100."""
     estimate_confidence: Optional[float]
+    """Confidence in the estimate: `low`, `medium`, or `high`. (Spec 1.2.0 types this field as a number, but the API returns these labels.)"""
     estimate_summary: Optional[str]
+    """One-sentence explanation of the estimate."""
     inference_method: Optional[str]
+    """How the estimate was made: `rules` or `ai`."""
     report_time: Optional[str]
+    """When the source published the report, UTC."""
 
 
 @dataclass(frozen=True)
 class TeamGameLogEntry(Model):
+    """A team's result and box-score totals for one game.
+
+    Attributes:
+        game_id: NBA Stat internal game ID.
+        game_date: Date of the game in US Eastern time, `YYYY-MM-DD`.
+        scheduled: Scheduled tip-off time in UTC.
+        status: Status of the game, e.g. `Final`.
+        season: Season label, e.g. `2026-27`.
+        is_preseason: `1` for a preseason game, otherwise `0`.
+        team_id: NBA Stat internal ID of the team this log belongs to.
+        opponent_team_id: NBA Stat internal ID of the opponent.
+        opponent_team_name: Short name of the opponent.
+        opponent_team_full_name: Full name of the opponent.
+        opponent_team_alias: Abbreviation of the opponent.
+        is_home: `1` when the team was at home, otherwise `0`.
+        team_score: Points scored by the team (or the player's team) in the game.
+        opponent_score: Points scored by the opponent.
+        minutes: Team minutes as `MM:SS`: `240:00` for regulation, more with overtime.
+        points: Points.
+        field_goals_made: Field goals made.
+        field_goals_attempted: Field goals attempted.
+        field_goals_percentage: Field-goal percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%.
+        three_pointers_made: Three-pointers made.
+        three_pointers_attempted: Three-pointers attempted.
+        three_pointers_percentage: Three-point percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%.
+        free_throws_made: Free throws made.
+        free_throws_attempted: Free throws attempted.
+        free_throws_percentage: Free-throw percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%.
+        rebounds_offensive: Offensive rebounds.
+        rebounds_defensive: Defensive rebounds.
+        rebounds_total: Total rebounds.
+        assists: Assists.
+        steals: Steals.
+        blocks: Blocks.
+        turnovers: Turnovers.
+        fouls_personal: Personal fouls.
+        plus_minus_points: The team's point difference in the game.
+    """
+
     game_id: int
+    """NBA Stat internal game ID."""
     game_date: str
+    """Date of the game in US Eastern time, `YYYY-MM-DD`."""
     scheduled: Optional[str]
+    """Scheduled tip-off time in UTC."""
     status: str
+    """Status of the game, e.g. `Final`."""
     season: Optional[str]
+    """Season label, e.g. `2026-27`."""
     is_preseason: int
+    """`1` for a preseason game, otherwise `0`."""
     team_id: int
+    """NBA Stat internal ID of the team this log belongs to."""
     opponent_team_id: int
+    """NBA Stat internal ID of the opponent."""
     opponent_team_name: Optional[str]
+    """Short name of the opponent."""
     opponent_team_full_name: Optional[str]
+    """Full name of the opponent."""
     opponent_team_alias: Optional[str]
+    """Abbreviation of the opponent."""
     is_home: int
+    """`1` when the team was at home, otherwise `0`."""
     team_score: int
+    """Points scored by the team (or the player's team) in the game."""
     opponent_score: int
+    """Points scored by the opponent."""
     minutes: Optional[str]
+    """Team minutes as `MM:SS`: `240:00` for regulation, more with overtime."""
     points: Optional[int]
+    """Points."""
     field_goals_made: Optional[int]
+    """Field goals made."""
     field_goals_attempted: Optional[int]
+    """Field goals attempted."""
     field_goals_percentage: Optional[float]
+    """Field-goal percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%."""
     three_pointers_made: Optional[int]
+    """Three-pointers made."""
     three_pointers_attempted: Optional[int]
+    """Three-pointers attempted."""
     three_pointers_percentage: Optional[float]
+    """Three-point percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%."""
     free_throws_made: Optional[int]
+    """Free throws made."""
     free_throws_attempted: Optional[int]
+    """Free throws attempted."""
     free_throws_percentage: Optional[float]
+    """Free-throw percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%."""
     rebounds_offensive: Optional[int]
+    """Offensive rebounds."""
     rebounds_defensive: Optional[int]
+    """Defensive rebounds."""
     rebounds_total: Optional[int]
+    """Total rebounds."""
     assists: Optional[int]
+    """Assists."""
     steals: Optional[int]
+    """Steals."""
     blocks: Optional[int]
+    """Blocks."""
     turnovers: Optional[int]
+    """Turnovers."""
     fouls_personal: Optional[int]
+    """Personal fouls."""
     plus_minus_points: Optional[float]
+    """The team's point difference in the game."""
 
 
 @dataclass(frozen=True)
 class PlayerGameLogEntry(Model):
+    """A player's box-score line for one game, with the game's result.
+
+    Attributes:
+        game_id: NBA Stat internal game ID.
+        player_id: NBA Stat internal player ID.
+        team_id: NBA Stat internal team ID.
+        starter: `1` if the player started, otherwise `0`.
+        played: `1` if the player got on the floor, otherwise `0`.
+        status: Player's status for the game, e.g. `ACTIVE` or `INACTIVE`.
+        not_playing_reason: Why the player did not play, e.g. `DNP - Coach's Decision`.
+        not_playing_description: Longer explanation of why the player did not play.
+        minutes: Minutes played as `MM:SS`, e.g. `26:56`.
+        points: Points.
+        assists: Assists.
+        blocks: Blocks.
+        steals: Steals.
+        turnovers: Turnovers.
+        rebounds_offensive: Offensive rebounds.
+        rebounds_defensive: Defensive rebounds.
+        rebounds_total: Total rebounds.
+        field_goals_made: Field goals made.
+        field_goals_attempted: Field goals attempted.
+        field_goals_percentage: Field-goal percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%.
+        three_pointers_made: Three-pointers made.
+        three_pointers_attempted: Three-pointers attempted.
+        three_pointers_percentage: Three-point percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%.
+        free_throws_made: Free throws made.
+        free_throws_attempted: Free throws attempted.
+        free_throws_percentage: Free-throw percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%.
+        plus_minus_points: Plus-minus: the point difference while on the floor.
+        fouls_personal: Personal fouls.
+        player_name: Player's full name.
+        player_number: Player's jersey number, as text.
+        player_position: Player's position, e.g. `Guard`.
+        team_name: Short team name, e.g. `Lakers`.
+        team_full_name: Full team name, e.g. `Los Angeles Lakers`.
+        team_alias: Three-letter team abbreviation, e.g. `LAL`.
+        game_date: Date of the game in US Eastern time, `YYYY-MM-DD`.
+        scheduled: Scheduled tip-off time in UTC.
+        game_status: Status of the game, e.g. `Scheduled`, `In Progress`, `Final`.
+        season: Season label, e.g. `2026-27`.
+        is_preseason: `1` for a preseason game, otherwise `0`.
+        team_score: Points scored by the team (or the player's team) in the game.
+        opponent_score: Points scored by the opponent.
+        opponent_team_id: NBA Stat internal ID of the opponent.
+        opponent_team_name: Short name of the opponent.
+        opponent_team_full_name: Full name of the opponent.
+        opponent_team_alias: Abbreviation of the opponent.
+        is_home: `1` when the team was at home, otherwise `0`.
+    """
+
     game_id: int
+    """NBA Stat internal game ID."""
     player_id: int
+    """NBA Stat internal player ID."""
     team_id: int
+    """NBA Stat internal team ID."""
     starter: int
+    """`1` if the player started, otherwise `0`."""
     played: int
+    """`1` if the player got on the floor, otherwise `0`."""
     status: Optional[str]
+    """Player's status for the game, e.g. `ACTIVE` or `INACTIVE`."""
     not_playing_reason: Optional[str]
+    """Why the player did not play, e.g. `DNP - Coach's Decision`."""
     not_playing_description: Optional[str]
+    """Longer explanation of why the player did not play."""
     minutes: Optional[str]
+    """Minutes played as `MM:SS`, e.g. `26:56`."""
     points: Optional[int]
+    """Points."""
     assists: Optional[int]
+    """Assists."""
     blocks: Optional[int]
+    """Blocks."""
     steals: Optional[int]
+    """Steals."""
     turnovers: Optional[int]
+    """Turnovers."""
     rebounds_offensive: Optional[int]
+    """Offensive rebounds."""
     rebounds_defensive: Optional[int]
+    """Defensive rebounds."""
     rebounds_total: Optional[int]
+    """Total rebounds."""
     field_goals_made: Optional[int]
+    """Field goals made."""
     field_goals_attempted: Optional[int]
+    """Field goals attempted."""
     field_goals_percentage: Optional[float]
+    """Field-goal percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%."""
     three_pointers_made: Optional[int]
+    """Three-pointers made."""
     three_pointers_attempted: Optional[int]
+    """Three-pointers attempted."""
     three_pointers_percentage: Optional[float]
+    """Three-point percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%."""
     free_throws_made: Optional[int]
+    """Free throws made."""
     free_throws_attempted: Optional[int]
+    """Free throws attempted."""
     free_throws_percentage: Optional[float]
+    """Free-throw percentage, as a fraction from 0 to 1, e.g. `0.5` for 50%."""
     plus_minus_points: Optional[float]
+    """Plus-minus: the point difference while on the floor."""
     fouls_personal: Optional[int]
+    """Personal fouls."""
     player_name: Optional[str]
+    """Player's full name."""
     player_number: Optional[str]
+    """Player's jersey number, as text."""
     player_position: Optional[str]
+    """Player's position, e.g. `Guard`."""
     team_name: Optional[str]
+    """Short team name, e.g. `Lakers`."""
     team_full_name: Optional[str]
+    """Full team name, e.g. `Los Angeles Lakers`."""
     team_alias: Optional[str]
+    """Three-letter team abbreviation, e.g. `LAL`."""
     game_date: str
+    """Date of the game in US Eastern time, `YYYY-MM-DD`."""
     scheduled: Optional[str]
+    """Scheduled tip-off time in UTC."""
     game_status: str
+    """Status of the game, e.g. `Scheduled`, `In Progress`, `Final`."""
     season: Optional[str]
+    """Season label, e.g. `2026-27`."""
     is_preseason: int
+    """`1` for a preseason game, otherwise `0`."""
     team_score: int
+    """Points scored by the team (or the player's team) in the game."""
     opponent_score: int
+    """Points scored by the opponent."""
     opponent_team_id: int
+    """NBA Stat internal ID of the opponent."""
     opponent_team_name: Optional[str]
+    """Short name of the opponent."""
     opponent_team_full_name: Optional[str]
+    """Full name of the opponent."""
     opponent_team_alias: Optional[str]
+    """Abbreviation of the opponent."""
     is_home: int
+    """`1` when the team was at home, otherwise `0`."""
 
 
 @dataclass(frozen=True)
 class DraftKingsSlate(Model):
+    """A DraftKings NBA Classic slate.
+
+    Attributes:
+        draftgroup_id: DraftKings' own technical ID for this slate (draftGroupId).
+        slate_date: Date of the slate, `YYYY-MM-DD`.
+        slate_start_time: Start time of the slate's first game.
+        player_count: Number of players with a salary on the slate.
+        game_count: Number of games on the slate.
+    """
+
     draftgroup_id: int
+    """DraftKings' own technical ID for this slate (draftGroupId)."""
     slate_date: str
+    """Date of the slate, `YYYY-MM-DD`."""
     slate_start_time: Optional[str]
+    """Start time of the slate's first game."""
     player_count: int
+    """Number of players with a salary on the slate."""
     game_count: int
+    """Number of games on the slate."""
 
 
 @dataclass(frozen=True)
 class DraftKingsSalary(Model):
+    """A player's DraftKings salary on one slate.
+
+    Attributes:
+        draftkings_player_id: DraftKings' own player ID. Not an NBA Stat internal ID.
+        name: Player name as DraftKings lists it.
+        position: DraftKings position, e.g. `PG`.
+        roster_position: DraftKings' slash-separated roster-slot eligibility, e.g. "PG/G/UTIL".
+        salary: DraftKings salary.
+        game_info: DraftKings' game text for the player's game, e.g. the matchup and start time.
+        team_abbrev: DraftKings' own team abbreviation; not derived from NBA Stat's team records.
+        avg_points_per_game: DraftKings fantasy points per game, as DraftKings lists it.
+        status: DraftKings' status for the player, such as an injury designation.
+        is_starting: Whether DraftKings marks the player as a starter.
+        draftgroup_id: DraftKings' own technical ID for the slate (`draftGroupId`). Not an NBA Stat ID.
+        slate_date: Date of the slate, `YYYY-MM-DD`.
+        slate_start_time: Start time of the slate's first game.
+        player_id: NBA Stat internal player ID, present only when this DraftKings player has been matched to a known player.
+        player_name: Name of the matched NBA Stat player.
+        player_display_name: Display name of the matched NBA Stat player.
+        team_id: NBA Stat internal ID of the matched player's team.
+        team_name: Short name of the matched player's team.
+        team_full_name: Full name of the matched player's team.
+        team_alias: Abbreviation of the matched player's team.
+    """
+
     draftkings_player_id: int
+    """DraftKings' own player ID. Not an NBA Stat internal ID."""
     name: str
+    """Player name as DraftKings lists it."""
     position: Optional[str]
+    """DraftKings position, e.g. `PG`."""
     roster_position: Optional[str]
+    """DraftKings' slash-separated roster-slot eligibility, e.g. "PG/G/UTIL"."""
     salary: int
+    """DraftKings salary."""
     game_info: Optional[str]
+    """DraftKings' game text for the player's game, e.g. the matchup and start time."""
     team_abbrev: Optional[str]
+    """DraftKings' own team abbreviation; not derived from NBA Stat's team records."""
     avg_points_per_game: Optional[float]
+    """DraftKings fantasy points per game, as DraftKings lists it."""
     status: Optional[str]
+    """DraftKings' status for the player, such as an injury designation."""
     is_starting: bool
+    """Whether DraftKings marks the player as a starter."""
     draftgroup_id: int
+    """DraftKings' own technical ID for the slate (`draftGroupId`). Not an NBA Stat ID."""
     slate_date: str
+    """Date of the slate, `YYYY-MM-DD`."""
     slate_start_time: Optional[str]
+    """Start time of the slate's first game."""
     player_id: Optional[int]
+    """NBA Stat internal player ID, present only when this DraftKings player has been matched to a known player."""
     player_name: Optional[str]
+    """Name of the matched NBA Stat player."""
     player_display_name: Optional[str]
+    """Display name of the matched NBA Stat player."""
     team_id: Optional[int]
+    """NBA Stat internal ID of the matched player's team."""
     team_name: Optional[str]
+    """Short name of the matched player's team."""
     team_full_name: Optional[str]
+    """Full name of the matched player's team."""
     team_alias: Optional[str]
+    """Abbreviation of the matched player's team."""
 
 
 @dataclass(frozen=True)
 class GameBoxscore(Model):
+    """A game and every player's box-score line. Returned by `games.boxscore()`.
+
+    Attributes:
+        game: The game.
+        players: Every player's line, starters first.
+    """
+
     game: Game
+    """The game."""
     players: List[BoxscorePlayer]
+    """Every player's line, starters first."""
 
     _nested: ClassVar[Dict[str, Tuple[Type[Model], bool]]] = {"game": (Game, False), "players": (BoxscorePlayer, True)}
 
 
 @dataclass(frozen=True)
 class GameLineup(Model):
+    """A game and its starting fives. Returned by `games.lineup()`.
+
+    Attributes:
+        game: The game.
+        lineup: Players in each team's starting five.
+    """
+
     game: Game
+    """The game."""
     lineup: List[LineupPlayer]
+    """Players in each team's starting five."""
 
     _nested: ClassVar[Dict[str, Tuple[Type[Model], bool]]] = {"game": (Game, False), "lineup": (LineupPlayer, True)}
 
 
 @dataclass(frozen=True)
 class GameInjuries(Model):
+    """A game and its injury report entries. Returned by `games.injuries()`.
+
+    Attributes:
+        game: The game.
+        injuries: Injury report entries for the game.
+    """
+
     game: Game
+    """The game."""
     injuries: List[Injury]
+    """Injury report entries for the game."""
 
     _nested: ClassVar[Dict[str, Tuple[Type[Model], bool]]] = {"game": (Game, False), "injuries": (Injury, True)}
 
 
 @dataclass(frozen=True)
 class DraftKingsSlateSalaries(Model):
+    """A slate and every player's salary on it. Returned by `draftkings.salaries()`.
+
+    Attributes:
+        slate: The slate.
+        salaries: Every player's salary on the slate, highest first.
+    """
+
     slate: DraftKingsSlate
+    """The slate."""
     salaries: List[DraftKingsSalary]
+    """Every player's salary on the slate, highest first."""
 
     _nested: ClassVar[Dict[str, Tuple[Type[Model], bool]]] = {"slate": (DraftKingsSlate, False), "salaries": (DraftKingsSalary, True)}

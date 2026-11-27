@@ -14,8 +14,15 @@ class APIConnectionError(NBAStatError):
 class APIStatusError(NBAStatError):
     """The API answered with an error status.
 
-    `code` and `message` come from the API's error body, for example
-    `invalid_parameter`. Quote `request_id` when reporting a problem.
+    Quote `request_id` when reporting a problem.
+
+    Attributes:
+        status_code (int): HTTP status code.
+        code (str): Machine-readable error code from the API, e.g. `invalid_parameter`.
+            `http_error` when the response had no JSON error body.
+        message (str): Human-readable message from the API.
+        request_id (str | None): The API's ID for the request.
+        details (dict | None): Extra detail, such as which parameter was rejected.
     """
 
     def __init__(
@@ -50,7 +57,9 @@ class InvalidRequestError(APIStatusError):
 class RateLimitError(APIStatusError):
     """429: the account's rolling hourly request limit is used up.
 
-    `retry_after` is the number of seconds until requests are accepted again.
+    Attributes:
+        retry_after (float | None): Seconds until the API accepts requests again, from the
+            `Retry-After` header.
     """
 
     def __init__(self, *args: Any, retry_after: Optional[float] = None, **kwargs: Any) -> None:
@@ -67,6 +76,7 @@ class MissingTokenError(NBAStatError):
 
 
 def error_for_status(status_code: int) -> type:
+    """Return the exception class for an HTTP error status."""
     if status_code == 401:
         return AuthenticationError
     if status_code == 404:

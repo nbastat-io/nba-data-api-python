@@ -18,6 +18,7 @@ class Model:
 
     @classmethod
     def from_dict(cls: Type[M], data: Mapping[str, Any]) -> M:
+        """Build a model from an API JSON object. Missing fields become `None`."""
         values = {}
         for field in fields(cls):  # type: ignore[arg-type]
             value = data.get(field.name)
@@ -36,4 +37,5 @@ class Model:
         return dict(getattr(self, "_raw", {}))
 
     def to_dict(self) -> Dict[str, Any]:
+        """Return the JSON object this model was built from (the same as `raw`)."""
         return self.raw

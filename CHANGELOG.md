@@ -1,7 +1,7 @@
 # Changelog
 
 Each release names the OpenAPI spec version it was generated from. The compatibility table is in the
-[README](README.md#compatibility).
+[README](https://github.com/nbastat-io/nba-data-api-python#compatibility).
 
 ## [0.1.1] - 2026-11-26
 
